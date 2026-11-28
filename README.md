@@ -1,10 +1,12 @@
 # FitTrack AI - Real-Time AI Fitness & Posture Form Corrector 🏋️‍♂️📊
 
-[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://streamlit.io/)
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://ai-fitness-posture-corrector.streamlit.app)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://python.org)
 [![MediaPipe](https://img.shields.io/badge/MediaPipe-Pose%20Estimation-orange.svg)](https://developers.google.com/mediapipe)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED.svg)](Dockerfile)
+
+> 🚀 **Live Streamlit App:** [https://ai-fitness-posture-corrector.streamlit.app](https://ai-fitness-posture-corrector.streamlit.app)
 
 > **Real-time bio-mechanical posture assessment, dynamic repetition counter, and automated synthetic voice coach powered by 33-point MediaPipe BlazePose and mathematical vector kinematics.** Zero manual file uploads required—just click **START** on the webcam feed and begin training!
 
