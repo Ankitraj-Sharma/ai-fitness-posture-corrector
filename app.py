@@ -161,6 +161,7 @@ with st.sidebar:
     )
 
     enable_voice_coach = st.checkbox("🗣️ Audio Coach Vocal Cues", value=True)
+    enable_bar_path = st.checkbox("🌟 Neon Bar Path Trajectory", value=True)
 
     st.markdown("---")
     st.markdown("### 🏆 Session Cumulative Stats")
@@ -223,6 +224,7 @@ with tab_live:
 
         if ctx.video_processor:
             ctx.video_processor.set_exercise(selected_exercise)
+            ctx.video_processor.show_bar_path = enable_bar_path
 
     with col_kpi:
         st.markdown("#### ⚡ Live Biomechanical Telemetry")
@@ -278,6 +280,32 @@ with tab_live:
                 """,
                 unsafe_allow_html=True,
             )
+
+            bar_m = data.get("bar_metrics", {})
+            last_score = data.get("last_rep_score")
+            c3, c4 = st.columns(2)
+            with c3:
+                vert_val = bar_m.get("verticality_index", 100.0)
+                st.markdown(
+                    f"""
+                    <div class="telemetry-card">
+                        <div class="telemetry-val" style="font-size: 1.8rem;">{vert_val}%</div>
+                        <div class="telemetry-label">Verticality Index</div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+            with c4:
+                score_val = f"{last_score.total_score} ({last_score.grade})" if last_score else "N/A"
+                st.markdown(
+                    f"""
+                    <div class="telemetry-card">
+                        <div class="telemetry-val" style="font-size: 1.6rem; color: #FEE440;">{score_val}</div>
+                        <div class="telemetry-label">Last Rep Grade</div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
 
             # Accuracy score gauge
             st.plotly_chart(form_accuracy_gauge(acc_rate), use_container_width=True, key="live_acc_gauge")
