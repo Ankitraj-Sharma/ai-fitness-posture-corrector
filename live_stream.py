@@ -13,8 +13,10 @@ import av
 import cv2
 from streamlit_webrtc import RTCConfiguration, VideoProcessorBase
 
+from bar_path_tracker import BarPathTracker
 from exercises import BaseExercise, BicepCurlTracker, PlankTracker, PushupTracker, SquatTracker, LungeTracker
 from pose_tracker import PoseTracker
+from rep_scorer import RepBiomechanicsScorer
 
 # Public STUN servers for WebRTC NAT traversal on Streamlit Cloud
 RTC_CONFIGURATION = RTCConfiguration(
@@ -37,6 +39,9 @@ class LiveWorkoutProcessor(VideoProcessorBase):
     def __init__(self) -> None:
         self.tracker = PoseTracker()
         self.active_exercise: BaseExercise = SquatTracker()
+        self.bar_path_tracker = BarPathTracker()
+        self.rep_scorer = RepBiomechanicsScorer("Squats")
+        self.show_bar_path: bool = True
 
         # Thread synchronization
         self._lock = threading.Lock()
@@ -69,6 +74,8 @@ class LiveWorkoutProcessor(VideoProcessorBase):
                 self.active_exercise = LungeTracker()
             self.reps = 0
             self._last_reps = 0
+            self.bar_path_tracker.reset()
+            self.rep_scorer = RepBiomechanicsScorer(exercise_name)
 
     def recv(self, frame: av.VideoFrame) -> av.VideoFrame:
         """Process incoming video frame and overlay augmented fitness HUD."""
@@ -95,7 +102,14 @@ class LiveWorkoutProcessor(VideoProcessorBase):
         accuracy_val = 100
 
         if pose_data and pose_data.get("visible"):
-            res = self.active_exercise.process(pose_data["landmarks_px"])
+            lm = pose_data["landmarks_px"]
+            track_pt = lm.get(16) or lm.get(15) or lm.get(24)
+            if track_pt:
+                self.bar_path_tracker.update(track_pt)
+                if self.show_bar_path:
+                    self.bar_path_tracker.draw(annotated)
+
+            res = self.active_exercise.process(lm)
             reps_val = res["reps"]
             stage_val = res["stage"]
             feedback_val = res["feedback"]
@@ -107,6 +121,12 @@ class LiveWorkoutProcessor(VideoProcessorBase):
             if reps_val > self._last_reps:
                 self.rep_increment_event = reps_val
                 self._last_reps = reps_val
+                self.bar_path_tracker.mark_rep_boundary()
+                self.rep_scorer.score_rep(
+                    rep_number=reps_val,
+                    peak_angle=angle_val,
+                    stability_metric=float(accuracy_val),
+                )
 
             # Draw HUD
             self._draw_workout_hud(
@@ -186,6 +206,8 @@ class LiveWorkoutProcessor(VideoProcessorBase):
         with self._lock:
             event = self.rep_increment_event
             self.rep_increment_event = None
+            bar_metrics = self.bar_path_tracker.compute_metrics()
+            last_score = self.rep_scorer.history[-1] if self.rep_scorer.history else None
             return {
                 "reps": self.reps,
                 "stage": self.stage,
@@ -195,4 +217,6 @@ class LiveWorkoutProcessor(VideoProcessorBase):
                 "accuracy_rate": self.accuracy_rate,
                 "fps": self.fps,
                 "new_rep": event,
+                "bar_metrics": bar_metrics,
+                "last_rep_score": last_score,
             }
